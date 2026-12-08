@@ -1,8 +1,6 @@
-# Reporte Técnico: Sistemas Conversacionales tipo ELIZA y Bases de Conocimiento en Prolog
+# Sistemas Conversacionales tipo ELIZA y Bases de Conocimiento en Prolog
 
-## 1. Resumen ejecutivo
-
-Este reporte documenta dos sistemas desarrollados en **Prolog**, bajo el paradigma de programación lógica y con un diálogo guiado por patrones al estilo **ELIZA**:
+## 1. Resumen
 
 1. **ELIZA: Sistema experto médico y árbol familiar** (`eliza_medico_familia_v4.pl`). Combina un motor conversacional basado en patrones (`template/3`, `match/2` y `replace0/5`) con un módulo de orientación médica sobre **Esclerosis Múltiple** y **Gonorrea**, y un módulo de genealogía centrado en el árbol familiar de **Rodrigo** (filiación, hermandad, parentesco político y primos).
 2. **ELIZA: Akinator de Star Wars** (`eliza_akinator_star_wars_v2.pl`). Convierte una jerarquía de personajes de *Star Wars* en hechos de Prolog e integra un juego de deducción tipo Akinator dentro del ciclo conversacional de ELIZA, con filtrado estricto y corte (`!`) al confirmar atributos.
