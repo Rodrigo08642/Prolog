@@ -1,0 +1,448 @@
+% ELIZA AKINATOR DE STAR WARS EN PROLOG
+
+% Predicado principal para iniciar el programa
+eliza :-
+    writeln('================================================================='),
+    writeln('            ELIZA - AKINATOR DE STAR WARS'),
+    writeln('Hola, soy Eliza. Adivinare el personaje de Star Wars que piensas.'),
+    writeln(''),
+    writeln('Escribe en minusculas y sin punto al final.'),
+    writeln('Comandos: "jugar", "personajes", "epocas", "facciones", "ayuda", "adios".'),
+    writeln('================================================================='),
+    readln(Input),
+    eliza(Input), !.
+
+% Condiciones de salida del ciclo
+eliza(Input) :-
+    (Input == ['Adios'] ; Input == ['Adios', '.'] ; Input == [adios] ; Input == [adios, '.']),
+    writeln('Que la Fuerza te acompane. Adios!'), !.
+
+% Bucle principal de Eliza
+eliza(Input) :-
+    template(Stim, Resp, IndStim),
+    match(Stim, Input),
+    replace0(IndStim, Input, 0, Resp, R),
+    escribir_respuesta(R),
+    readln(Input1),
+    eliza(Input1), !.
+
+% Predicado auxiliar para imprimir listas en pantalla
+escribir_respuesta([]) :- nl.
+escribir_respuesta(['\n'|T]) :- nl, !, escribir_respuesta(T).
+escribir_respuesta([H|T]) :- write(H), write(' '), escribir_respuesta(T).
+
+
+% 1. TEMPLATES DE CONVERSACION Y COMANDOS DE ELIZA
+
+template([hola, mi, nombre, es, s(_)], ['Hola', 0, ', listo para jugar Akinator de Star Wars? Escribe "jugar".'], [4]).
+template([hola, _], ['Hola! Piensa en un personaje de Star Wars y escribe "jugar" para empezar.'], []).
+template([hola], ['Hola! Piensa en un personaje de Star Wars y escribe "jugar" para empezar.'], []).
+template([como, estas], ['Con la Fuerza de mi lado! Escribe "jugar" cuando quieras empezar.'], []).
+template([gracias, _], ['De nada! Si quieres otra ronda escribe "jugar".'], []).
+template([gracias], ['De nada! Si quieres otra ronda escribe "jugar".'], []).
+
+% Iniciar el juego de Akinator
+template([jugar], [flagJugar], []).
+template([jugar, akinator], [flagJugar], []).
+template([iniciar], [flagJugar], []).
+template([empezar], [flagJugar], []).
+template([adivina], [flagJugar], []).
+template([quiero, jugar], [flagJugar], []).
+template([otra, vez], [flagJugar], []).
+
+% Consultas sobre la base de conocimiento
+template([personajes], [flagPersonajes], []).
+template([que, personajes, conoces], [flagPersonajes], []).
+template([lista, de, personajes], [flagPersonajes], []).
+template([epocas], [flagEpocas], []).
+template([que, epocas, hay], [flagEpocas], []).
+template([facciones], [flagFacciones], []).
+template([que, facciones, hay], [flagFacciones], []).
+template([info, de, s(_)], [flagInfoPersonaje], [2]).
+template([quien, es, s(_)], [flagInfoPersonaje], [2]).
+
+template([ayuda], [
+    '------------------- Guia de comandos de Eliza -------------------', '\n',
+    '- "jugar" o "adivina"      : Inicia el juego tipo Akinator', '\n',
+    '- "personajes"             : Muestra los 24 personajes disponibles', '\n',
+    '- "epocas"                 : Muestra las epocas disponibles', '\n',
+    '- "facciones"              : Muestra las facciones disponibles', '\n',
+    '- "quien es [personaje]"   : Muestra los datos de un personaje', '\n',
+    '- "adios"                  : Termina el programa', '\n',
+    '-----------------------------------------------------------------'
+], []).
+
+% Respuesta por defecto si no entiende
+template(_, ['No entendi eso. Escribe "jugar" para adivinar tu personaje o "ayuda" para ver comandos.'], []).
+
+
+% 2. BASE DE CONOCIMIENTO: PERSONAJES DE STAR WARS
+% personaje(Nombre, Epoca, Faccion, Genero, Especie, Rasgo).
+
+personaje(bastila_shan, antigua_republica_legends, orden_jedi, mujer, humano, jedi_con_meditacion_de_batalla).
+personaje(meetra_surik, antigua_republica_legends, orden_jedi, mujer, humano, exiliada_de_la_fuerza).
+personaje(revan, antigua_republica_legends, orden_jedi, hombre, humano, caballero_caido_y_redimido).
+
+personaje(darth_traya, antigua_republica_legends, imperio_sith, mujer, humano, maestra_sith_manipuladora_del_triunvirato).
+personaje(malak, antigua_republica_legends, imperio_sith, hombre, humano, lord_sith_que_traiciono_y_usurpo_a_su_maestro).
+personaje(darth_nihilus, antigua_republica_legends, imperio_sith, hombre, humano, lord_sith_devorador_de_mundos).
+
+personaje(ahsoka_tano, guerras_clon, republica_galactica, mujer, togruta, padawan_rebelde_y_valiente).
+personaje(padme_amidala, guerras_clon, republica_galactica, mujer, humano, senadora_idealista_y_luchadora).
+personaje(anakin_skywalker, guerras_clon, republica_galactica, hombre, humano, caballero_jedi_arrogante_y_poderoso).
+personaje(obi_wan_kenobi, guerras_clon, republica_galactica, hombre, humano, maestro_jedi_diplomatico_y_calmado).
+personaje(rex_ct7567, guerras_clon, republica_galactica, hombre, humano, capitan_clone_lider_veterano).
+
+personaje(conde_dooku, guerras_clon, confederacion_separatista, hombre, humano, conde_lider_carismatico_y_espadachin).
+personaje(bossk, guerras_clon, confederacion_separatista, hombre, trandoshano, lider_mercenario_y_rastreador).
+personaje(general_grievous, guerras_clon, confederacion_separatista, hombre, droide, general_cyborg_odiador_de_jedi).
+
+personaje(leia_organa, guerra_civil_galactica, alianza_rebelde, mujer, humano, lider_rebelde_firme_y_estrategica).
+personaje(hera_syndulla, guerra_civil_galactica, alianza_rebelde, mujer, twi_lek, espia_rebelde_y_luchadora).
+personaje(luke_skywalker, guerra_civil_galactica, alianza_rebelde, hombre, humano, joven_granjero_convertido_en_jedi).
+personaje(han_solo, guerra_civil_galactica, alianza_rebelde, hombre, humano, contrabandista_cinico_con_buen_corazon).
+personaje(chewbacca, guerra_civil_galactica, alianza_rebelde, hombre, wookiee, guerrero_fiel_de_voz_rugiente).
+personaje(r2d2, guerra_civil_galactica, alianza_rebelde, hombre, droide, droide_astromec_sarcastico_y_leal).
+
+personaje(darth_vader, guerra_civil_galactica, imperio_galactico, hombre, humano, lord_sith_cibernetico_aterrador).
+personaje(palpatine, guerra_civil_galactica, imperio_galactico, hombre, humano, emperador_manipulador_y_maquiavelico).
+personaje(grand_moff_tarkin, guerra_civil_galactica, imperio_galactico, hombre, humano, gran_moff_estricto_y_calculador).
+
+personaje(boba_fett, guerra_civil_galactica, cazarrecompensas_inframundo, hombre, humano, cazarrecompensas_silencioso_y_legendario).
+
+
+% 3. CONSULTAS INFORMATIVAS PARA ELIZA
+
+listar_personajes(R) :-
+    findall(P, personaje(P, _, _, _, _, _), Lista),
+    formatear_lineas(Lista, Lineas),
+    append(['Personajes que conozco:'], Lineas, R).
+
+listar_epocas(R) :-
+    R = ['Epocas disponibles:', '\n',
+         '- antigua_republica_legends', '\n',
+         '- guerras_clon', '\n',
+         '- guerra_civil_galactica'].
+
+listar_facciones(R) :-
+    R = ['Facciones disponibles:', '\n',
+         '- orden_jedi', '\n',
+         '- imperio_sith', '\n',
+         '- republica_galactica', '\n',
+         '- confederacion_separatista', '\n',
+         '- alianza_rebelde', '\n',
+         '- imperio_galactico', '\n',
+         '- cazarrecompensas_inframundo'].
+
+info_personaje(P, R) :-
+    personaje(P, Epoca, Faccion, Genero, Especie, Rasgo), !,
+    R = ['Datos de', P, ':', '\n',
+         '- Epoca:', Epoca, '\n',
+         '- Faccion:', Faccion, '\n',
+         '- Genero:', Genero, '\n',
+         '- Especie:', Especie, '\n',
+         '- Rasgo:', Rasgo].
+info_personaje(P, ['No tengo registrado al personaje:', P]).
+
+formatear_lineas([], []).
+formatear_lineas([H|T], ['\n', '-', H | Resto]) :-
+    formatear_lineas(T, Resto).
+
+
+% 4. MOTOR DE PREGUNTAS DEL AKINATOR
+
+% Lee "si" o "no" usando readln
+preguntar_si_no(Texto, RespFinal) :-
+    write(Texto), write(' (si/no): '),
+    flush_output,
+    readln(Entrada),
+    ( (Entrada == [si] ; Entrada == [s]) ->
+        RespFinal = si
+    ; (Entrada == [no] ; Entrada == [n]) ->
+        RespFinal = no
+    ;   writeln('Por favor responde escribiendo "si" o "no".'),
+        preguntar_si_no(Texto, RespFinal)
+    ).
+
+% Comprobaciones de si queda algun candidato con ese atributo
+hay_epoca(Candidatos, Epoca) :- member(P, Candidatos), personaje(P, Epoca, _, _, _, _).
+hay_faccion(Candidatos, Faccion) :- member(P, Candidatos), personaje(P, _, Faccion, _, _, _).
+hay_genero(Candidatos, Genero) :- member(P, Candidatos), personaje(P, _, _, Genero, _, _).
+hay_especie(Candidatos, Especie) :- member(P, Candidatos), personaje(P, _, _, _, Especie, _).
+hay_rasgo(Candidatos, Rasgo) :- member(P, Candidatos), personaje(P, _, _, _, _, Rasgo).
+
+% Filtros por atributo (CORREGIDOS: cuando Resp == si, solo conserva los que SI cumplen)
+filtrar_epoca([], _, _, []).
+filtrar_epoca([P|Resto], Epoca, si, [P|Filtrados]) :-
+    personaje(P, Epoca, _, _, _, _), !,
+    filtrar_epoca(Resto, Epoca, si, Filtrados).
+filtrar_epoca([_|Resto], Epoca, si, Filtrados) :- !,
+    filtrar_epoca(Resto, Epoca, si, Filtrados).
+filtrar_epoca([P|Resto], Epoca, no, Filtrados) :-
+    personaje(P, Epoca, _, _, _, _), !,
+    filtrar_epoca(Resto, Epoca, no, Filtrados).
+filtrar_epoca([P|Resto], Epoca, no, [P|Filtrados]) :-
+    filtrar_epoca(Resto, Epoca, no, Filtrados).
+
+filtrar_faccion([], _, _, []).
+filtrar_faccion([P|Resto], Faccion, si, [P|Filtrados]) :-
+    personaje(P, _, Faccion, _, _, _), !,
+    filtrar_faccion(Resto, Faccion, si, Filtrados).
+filtrar_faccion([_|Resto], Faccion, si, Filtrados) :- !,
+    filtrar_faccion(Resto, Faccion, si, Filtrados).
+filtrar_faccion([P|Resto], Faccion, no, Filtrados) :-
+    personaje(P, _, Faccion, _, _, _), !,
+    filtrar_faccion(Resto, Faccion, no, Filtrados).
+filtrar_faccion([P|Resto], Faccion, no, [P|Filtrados]) :-
+    filtrar_faccion(Resto, Faccion, no, Filtrados).
+
+filtrar_genero([], _, _, []).
+filtrar_genero([P|Resto], Genero, si, [P|Filtrados]) :-
+    personaje(P, _, _, Genero, _, _), !,
+    filtrar_genero(Resto, Genero, si, Filtrados).
+filtrar_genero([_|Resto], Genero, si, Filtrados) :- !,
+    filtrar_genero(Resto, Genero, si, Filtrados).
+filtrar_genero([P|Resto], Genero, no, Filtrados) :-
+    personaje(P, _, _, Genero, _, _), !,
+    filtrar_genero(Resto, Genero, no, Filtrados).
+filtrar_genero([P|Resto], Genero, no, [P|Filtrados]) :-
+    filtrar_genero(Resto, Genero, no, Filtrados).
+
+filtrar_especie([], _, _, []).
+filtrar_especie([P|Resto], Especie, si, [P|Filtrados]) :-
+    personaje(P, _, _, _, Especie, _), !,
+    filtrar_especie(Resto, Especie, si, Filtrados).
+filtrar_especie([_|Resto], Especie, si, Filtrados) :- !,
+    filtrar_especie(Resto, Especie, si, Filtrados).
+filtrar_especie([P|Resto], Especie, no, Filtrados) :-
+    personaje(P, _, _, _, Especie, _), !,
+    filtrar_especie(Resto, Especie, no, Filtrados).
+filtrar_especie([P|Resto], Especie, no, [P|Filtrados]) :-
+    filtrar_especie(Resto, Especie, no, Filtrados).
+
+filtrar_rasgo([], _, _, []).
+filtrar_rasgo([P|Resto], Rasgo, si, [P|Filtrados]) :-
+    personaje(P, _, _, _, _, Rasgo), !,
+    filtrar_rasgo(Resto, Rasgo, si, Filtrados).
+filtrar_rasgo([_|Resto], Rasgo, si, Filtrados) :- !,
+    filtrar_rasgo(Resto, Rasgo, si, Filtrados).
+filtrar_rasgo([P|Resto], Rasgo, no, Filtrados) :-
+    personaje(P, _, _, _, _, Rasgo), !,
+    filtrar_rasgo(Resto, Rasgo, no, Filtrados).
+filtrar_rasgo([P|Resto], Rasgo, no, [P|Filtrados]) :-
+    filtrar_rasgo(Resto, Rasgo, no, Filtrados).
+
+
+% --- ETAPA 1: EPOCA ---
+preguntar_epoca(Candidatos, Restantes) :-
+    length(Candidatos, Len),
+    ( Len =< 1 ->
+        Restantes = Candidatos
+    ;   preguntar_epoca_lista(Candidatos, [
+            antigua_republica_legends,
+            guerras_clon,
+            guerra_civil_galactica
+        ], Restantes)
+    ).
+
+preguntar_epoca_lista(Candidatos, [], Candidatos) :- !.
+preguntar_epoca_lista(Candidatos, _, Candidatos) :- length(Candidatos, Len), Len =< 1, !.
+preguntar_epoca_lista(Candidatos, [E|Es], Restantes) :-
+    \+ (member(E2, Es), hay_epoca(Candidatos, E2)), !,
+    Restantes = Candidatos.
+preguntar_epoca_lista(Candidatos, [E|Es], Restantes) :-
+    ( hay_epoca(Candidatos, E) ->
+        atomic_list_concat(['Tu personaje pertenece a la era de ', E, '?'], Preg),
+        preguntar_si_no(Preg, Resp),
+        filtrar_epoca(Candidatos, E, Resp, C1),
+        ( Resp == si ->
+            Restantes = C1, !
+        ;   preguntar_epoca_lista(C1, Es, Restantes)
+        )
+    ;   preguntar_epoca_lista(Candidatos, Es, Restantes)
+    ).
+
+
+% --- ETAPA 2: FACCION ---
+preguntar_faccion(Candidatos, Restantes) :-
+    length(Candidatos, Len),
+    ( Len =< 1 ->
+        Restantes = Candidatos
+    ;   preguntar_faccion_lista(Candidatos, [
+            orden_jedi,
+            imperio_sith,
+            republica_galactica,
+            confederacion_separatista,
+            alianza_rebelde,
+            imperio_galactico,
+            cazarrecompensas_inframundo
+        ], Restantes)
+    ).
+
+preguntar_faccion_lista(Candidatos, [], Candidatos) :- !.
+preguntar_faccion_lista(Candidatos, _, Candidatos) :- length(Candidatos, Len), Len =< 1, !.
+preguntar_faccion_lista(Candidatos, [F|Fs], Restantes) :-
+    \+ (member(F2, Fs), hay_faccion(Candidatos, F2)), !,
+    Restantes = Candidatos.
+preguntar_faccion_lista(Candidatos, [F|Fs], Restantes) :-
+    ( hay_faccion(Candidatos, F) ->
+        atomic_list_concat(['Pertenece a la faccion ', F, '?'], Preg),
+        preguntar_si_no(Preg, Resp),
+        filtrar_faccion(Candidatos, F, Resp, C1),
+        ( Resp == si ->
+            Restantes = C1, !
+        ;   preguntar_faccion_lista(C1, Fs, Restantes)
+        )
+    ;   preguntar_faccion_lista(Candidatos, Fs, Restantes)
+    ).
+
+
+% --- ETAPA 3: GENERO ---
+preguntar_genero(Candidatos, Restantes) :-
+    length(Candidatos, Len),
+    ( Len =< 1 ->
+        Restantes = Candidatos
+    ; ( hay_genero(Candidatos, mujer), hay_genero(Candidatos, hombre) ) ->
+        preguntar_si_no('Tu personaje es mujer?', Resp),
+        ( Resp == si ->
+            filtrar_genero(Candidatos, mujer, si, Restantes)
+        ;   filtrar_genero(Candidatos, hombre, si, Restantes)
+        )
+    ;   Restantes = Candidatos
+    ).
+
+
+% --- ETAPA 4: ESPECIE / RAZA ---
+preguntar_especie(Candidatos, Restantes) :-
+    length(Candidatos, Len),
+    ( Len =< 1 ->
+        Restantes = Candidatos
+    ;   preguntar_especie_lista(Candidatos, [
+            humano,
+            togruta,
+            trandoshano,
+            droide,
+            twi_lek,
+            wookiee
+        ], Restantes)
+    ).
+
+preguntar_especie_lista(Candidatos, [], Candidatos) :- !.
+preguntar_especie_lista(Candidatos, _, Candidatos) :- length(Candidatos, Len), Len =< 1, !.
+preguntar_especie_lista(Candidatos, [E|Es], Restantes) :-
+    \+ (member(E2, Es), hay_especie(Candidatos, E2)), !,
+    Restantes = Candidatos.
+preguntar_especie_lista(Candidatos, [E|Es], Restantes) :-
+    ( hay_especie(Candidatos, E) ->
+        atomic_list_concat(['Tu personaje es de la especie/raza ', E, '?'], Preg),
+        preguntar_si_no(Preg, Resp),
+        filtrar_especie(Candidatos, E, Resp, C1),
+        ( Resp == si ->
+            Restantes = C1, !
+        ;   preguntar_especie_lista(C1, Es, Restantes)
+        )
+    ;   preguntar_especie_lista(Candidatos, Es, Restantes)
+    ).
+
+
+% --- ETAPA 5: RASGO DISTINTIVO ---
+preguntar_rasgo(Candidatos, Restantes) :-
+    length(Candidatos, Len),
+    ( Len =< 1 ->
+        Restantes = Candidatos
+    ;   findall(R, (member(P, Candidatos), personaje(P, _, _, _, _, R)), Rasgos),
+        preguntar_rasgo_lista(Candidatos, Rasgos, Restantes)
+    ).
+
+preguntar_rasgo_lista(Candidatos, [], Candidatos) :- !.
+preguntar_rasgo_lista(Candidatos, _, Candidatos) :- length(Candidatos, Len), Len =< 1, !.
+preguntar_rasgo_lista(Candidatos, [R|Rs], Restantes) :-
+    \+ (member(R2, Rs), hay_rasgo(Candidatos, R2)), !,
+    Restantes = Candidatos.
+preguntar_rasgo_lista(Candidatos, [R|Rs], Restantes) :-
+    ( hay_rasgo(Candidatos, R) ->
+        atomic_list_concat(['Tu personaje se caracteriza por ser: ', R, '?'], Preg),
+        preguntar_si_no(Preg, Resp),
+        filtrar_rasgo(Candidatos, R, Resp, C1),
+        ( Resp == si ->
+            Restantes = C1, !
+        ;   preguntar_rasgo_lista(C1, Rs, Restantes)
+        )
+    ;   preguntar_rasgo_lista(Candidatos, Rs, Restantes)
+    ).
+
+
+% --- ETAPA 6: RESOLUCION FINAL Y RETORNO A ELIZA ---
+jugar_akinator(RespuestaEliza) :-
+    nl,
+    writeln('--- INICIANDO AKINATOR DE STAR WARS ---'),
+    writeln('Piensa en un personaje y responde "si" o "no" (en minusculas y sin punto):'),
+    findall(P, personaje(P, _, _, _, _, _), Todos),
+    preguntar_epoca(Todos, C1),
+    preguntar_faccion(C1, C2),
+    preguntar_genero(C2, C3),
+    preguntar_especie(C3, C4),
+    preguntar_rasgo(C4, C5),
+    resolver_final(C5, RespuestaEliza).
+
+resolver_final([], R) :-
+    R = ['No encontre ningun personaje con esa combinacion de respuestas.', '\n',
+         'Escribe "jugar" para intentarlo de nuevo o "personajes" para ver la lista.'], !.
+
+resolver_final([Unico], R) :-
+    personaje(Unico, Epoca, Faccion, Genero, Especie, Rasgo),
+    nl,
+    write('>>> Creo que tu personaje es: '), writeln(Unico),
+    write('    Era: '), writeln(Epoca),
+    write('    Faccion: '), writeln(Faccion),
+    write('    Genero: '), writeln(Genero),
+    write('    Especie: '), writeln(Especie),
+    write('    Rasgo: '), writeln(Rasgo),
+    preguntar_si_no('Acerte?', Resp),
+    ( Resp == si ->
+        R = ['Excelente! La Fuerza es intensa en mi. Escribe "jugar" si quieres otra ronda.']
+    ;   R = ['Vaya, me fallaron mis sensores! Escribe "jugar" para volver a intentar.']
+    ), !.
+
+resolver_final([H|_], R) :-
+    R = ['El personaje mas cercano es:', H, '. Escribe "jugar" para otra partida.'].
+
+
+% 5. MOTOR DE ELIZA (MATCH Y REPLACE0)
+
+match([], []).
+match([], _) :- true.
+
+match([S|Stim], [I|Input]) :-
+    atom(S),
+    S == I,
+    match(Stim, Input), !.
+
+match([S|Stim], [_|Input]) :-
+    \+atom(S),
+    match(Stim, Input), !.
+
+% Banderas de Eliza
+replace0([], _, _, [flagJugar], R) :- !, jugar_akinator(R).
+replace0([], _, _, [flagPersonajes], R) :- !, listar_personajes(R).
+replace0([], _, _, [flagEpocas], R) :- !, listar_epocas(R).
+replace0([], _, _, [flagFacciones], R) :- !, listar_facciones(R).
+
+% Caso base sin bandera
+replace0([], _, _, Resp, R) :- append(Resp, [], R), !.
+
+% Banderas con 1 argumento
+replace0([I|_], Input, _, [flagInfoPersonaje], R) :- !, nth0(I, Input, Atom), info_personaje(Atom, R).
+
+% Reemplazo de variables sueltas (como en "hola mi nombre es X")
+replace0([I|Index], Input, N, Resp, R) :-
+    length(Index, M), M =:= 0,
+    nth0(I, Input, Atom),
+    select(N, Resp, Atom, R1), append(R1, [], R), !.
+
+replace0([I|Index], Input, N, Resp, R) :-
+    nth0(I, Input, Atom),
+    length(Index, M), M > 0,
+    select(N, Resp, Atom, R1),
+    N1 is N + 1,
+    replace0(Index, Input, N1, R1, R), !.
