@@ -1,0 +1,714 @@
+% SISTEMA EXPERTO MEDICO Y ARBOL FAMILIAR CON ELIZA
+
+% Predicado principal para iniciar el programa
+eliza :-
+    writeln('================================================================='),
+    writeln('      ELIZA - SISTEMA EXPERTO MEDICO Y ARBOL FAMILIAR'),
+    writeln('Hola, mi nombre es Eliza. En que te puedo ayudar?'),
+    writeln(''),
+    writeln('Consultas sobre: Esclerosis Multiple, Gonorrea y Arbol Familiar de Rodrigo.'),
+    writeln('Escribe tu consulta en minusculas y sin punto al final.'),
+    writeln('Escribe "ayuda" para ver los comandos o "adios" para salir.'),
+    writeln('================================================================='),
+    readln(Input),
+    eliza(Input), !.
+
+% Condiciones de salida del ciclo
+eliza(Input) :-
+    (Input == ['Adios'] ; Input == ['Adios', '.'] ; Input == [adios] ; Input == [adios, '.']),
+    writeln('Adios. Espero haberte ayudado. Cuidate mucho.'), !.
+
+% Bucle principal que busca coincidencias y responde
+eliza(Input) :-
+    template(Stim, Resp, IndStim),
+    match(Stim, Input),
+    replace0(IndStim, Input, 0, Resp, R),
+    escribir_respuesta(R),
+    readln(Input1),
+    eliza(Input1), !.
+
+% Predicado auxiliar para imprimir listas de texto en pantalla
+escribir_respuesta([]) :- nl.
+escribir_respuesta(['\n'|T]) :- nl, !, escribir_respuesta(T).
+escribir_respuesta([H|T]) :- write(H), write(' '), escribir_respuesta(T).
+
+
+% 1. TEMPLATES BASE (SALUDOS, CONVERSACION Y AYUDA)
+
+template([hola, mi, nombre, es, s(_)], ['Hola', 0, ', en que te puedo ayudar hoy?'], [4]).
+template([hola, _], ['Hola, como te sientes hoy? Escribe "ayuda" para ver que puedo hacer.'], []).
+template([hola], ['Hola, como te sientes hoy? Escribe "ayuda" para ver que puedo hacer.'], []).
+template([buenos, dias, _], ['Buenos dias, en que te puedo orientar?'], []).
+template([buenos, dias], ['Buenos dias, en que te puedo orientar?'], []).
+template([como, estas], ['Muy bien, lista para ayudarte con tus dudas medicas o de tu familia.'], []).
+template([gracias, _], ['De nada, para eso estoy.'], []).
+template([gracias], ['De nada, para eso estoy.'], []).
+template([estoy, preocupado], ['Entiendo que estes preocupado. Podemos revisar tus sintomas o ver que medico consultar.'], []).
+template([no, entiendo], ['Perdon si no fui clara. Intenta preguntarme de nuevo o escribe "ayuda".'], []).
+
+template([ayuda], [
+    '------------------- Guia de comandos de Eliza -------------------', '\n',
+    '[MODULO MEDICO: esclerosis multiple / gonorrea]', '\n',
+    '- "enfermedades"                        : Muestra las enfermedades disponibles', '\n',
+    '- "diagnosticar"                        : Cuestionario general de 6 preguntas', '\n',
+    '- "diagnosticar [enfermedad]"           : Evaluacion de una sola enfermedad', '\n',
+    '- "sintomas de [enfermedad]"            : Lista los sintomas principales', '\n',
+    '- "medicamentos de [enfermedad]"        : Muestra farmacos y tratamientos', '\n',
+    '- "doctores de [enfermedad]"            : Que medicos ayudan en el proceso', '\n',
+    '- "frecuencia de [enfermedad]"          : Donde y en quienes se da mas', '\n',
+    '- "variaciones de [enfermedad]"         : Posibles variaciones por region', '\n',
+    '- "prevencion de [enfermedad]"          : Como prevenir o reducir riesgos', '\n',
+    '- "tengo [sintoma]"                     : Busca enfermedad por 1 sintoma', '\n',
+    '- "tengo [sintoma1] y [sintoma2]"       : Busca enfermedad por 2 sintomas', '\n',
+    '\n',
+    '[MODULO ARBOL FAMILIAR - ARBOL DE RODRIGO]', '\n',
+    '- "padres de [nombre]"                  : Muestra papa y mama de alguien', '\n',
+    '- "hijos de [nombre]"                   : Muestra los hijos de alguien', '\n',
+    '- "abuelos de [nombre]"                 : Muestra los abuelos de alguien', '\n',
+    '- "hermanos de [nombre]"                : Muestra los hermanos de alguien', '\n',
+    '- "tios de [nombre]"                    : Muestra los tios de alguien', '\n',
+    '- "primos de [nombre]"                  : Muestra los primos de alguien', '\n',
+    '- "familia de [nombre]"                 : Muestra toda la familia cercana', '\n',
+    '- "adios"                               : Termina el programa', '\n',
+    '-----------------------------------------------------------------'
+], []).
+
+
+% 2. TEMPLATES DEL SISTEMA EXPERTO MEDICO
+
+% Listado de enfermedades
+template([que, enfermedades, conoces], ['Puedo darte informacion y orientacion sobre:', '\n',
+                                        '1. Esclerosis Multiple', '\n',
+                                        '2. Gonorrea'], []).
+template([enfermedades], ['Puedo darte informacion y orientacion sobre:', '\n',
+                          '1. Esclerosis Multiple', '\n',
+                          '2. Gonorrea'], []).
+
+% Diagnostico (primero los especificos y luego el general)
+template([diagnosticar, esclerosis, multiple], [flagDiagEspecifico, esclerosis], []).
+template([diagnosticar, s(_)], [flagDiagEnfermedad], [1]).
+template([diagnosticar], [flagDiagnostico], []).
+template([diagnostico, esclerosis, multiple], [flagDiagEspecifico, esclerosis], []).
+template([diagnostico, s(_)], [flagDiagEnfermedad], [1]).
+template([diagnostico], [flagDiagnostico], []).
+template([me, siento, mal], [flagDiagnostico], []).
+
+% Sintomas
+template([sintomas, de, esclerosis, multiple], [flagSintomasExacto, esclerosis], []).
+template([cuales, son, los, sintomas, de, esclerosis, multiple], [flagSintomasExacto, esclerosis], []).
+template([cuales, son, los, sintomas, de, la, s(_)], [flagSintomas], [6]).
+template([cuales, son, los, sintomas, de, s(_)], [flagSintomas], [5]).
+template([sintomas, de, la, s(_)], [flagSintomas], [3]).
+template([sintomas, de, s(_)], [flagSintomas], [2]).
+
+% Medicamentos
+template([medicamentos, de, esclerosis, multiple], [flagMedicamentosExacto, esclerosis], []).
+template([medicamentos, para, esclerosis, multiple], [flagMedicamentosExacto, esclerosis], []).
+template([que, medicamentos, se, usan, para, esclerosis, multiple], [flagMedicamentosExacto, esclerosis], []).
+template([que, medicamentos, hay, para, la, s(_)], [flagMedicamentos], [5]).
+template([que, medicamentos, hay, para, s(_)], [flagMedicamentos], [4]).
+template([medicamentos, para, la, s(_)], [flagMedicamentos], [3]).
+template([medicamentos, para, s(_)], [flagMedicamentos], [2]).
+template([medicamentos, de, la, s(_)], [flagMedicamentos], [3]).
+template([medicamentos, de, s(_)], [flagMedicamentos], [2]).
+
+% Doctores / Especialistas
+template([doctores, de, esclerosis, multiple], [flagDoctoresExacto, esclerosis], []).
+template([doctores, para, esclerosis, multiple], [flagDoctoresExacto, esclerosis], []).
+template([que, doctores, ayudan, con, esclerosis, multiple], [flagDoctoresExacto, esclerosis], []).
+template([especialistas, de, esclerosis, multiple], [flagDoctoresExacto, esclerosis], []).
+template([que, doctores, ayudan, con, la, s(_)], [flagDoctores], [5]).
+template([que, doctores, ayudan, con, s(_)], [flagDoctores], [4]).
+template([que, doctor, atiende, la, s(_)], [flagDoctores], [4]).
+template([que, doctor, atiende, s(_)], [flagDoctores], [3]).
+template([doctores, de, la, s(_)], [flagDoctores], [3]).
+template([doctores, de, s(_)], [flagDoctores], [2]).
+template([doctores, para, s(_)], [flagDoctores], [2]).
+template([especialistas, de, s(_)], [flagDoctores], [2]).
+
+% Donde se da con mayor frecuencia
+template([frecuencia, de, esclerosis, multiple], [flagFrecuenciaExacto, esclerosis], []).
+template([donde, se, da, mas, esclerosis, multiple], [flagFrecuenciaExacto, esclerosis], []).
+template([donde, se, da, con, mayor, frecuencia, esclerosis, multiple], [flagFrecuenciaExacto, esclerosis], []).
+template([donde, se, da, con, mayor, frecuencia, la, s(_)], [flagFrecuencia], [7]).
+template([donde, se, da, con, mayor, frecuencia, s(_)], [flagFrecuencia], [6]).
+template([donde, se, da, mas, la, s(_)], [flagFrecuencia], [5]).
+template([donde, se, da, mas, s(_)], [flagFrecuencia], [4]).
+template([frecuencia, de, la, s(_)], [flagFrecuencia], [3]).
+template([frecuencia, de, s(_)], [flagFrecuencia], [2]).
+
+% Posibles variaciones por region
+template([variaciones, de, esclerosis, multiple], [flagVariacionesExacto, esclerosis], []).
+template([variaciones, por, region, de, esclerosis, multiple], [flagVariacionesExacto, esclerosis], []).
+template([variaciones, regionales, de, esclerosis, multiple], [flagVariacionesExacto, esclerosis], []).
+template([variaciones, por, region, de, la, s(_)], [flagVariaciones], [5]).
+template([variaciones, por, region, de, s(_)], [flagVariaciones], [4]).
+template([variaciones, regionales, de, s(_)], [flagVariaciones], [3]).
+template([variaciones, de, la, s(_)], [flagVariaciones], [3]).
+template([variaciones, de, s(_)], [flagVariaciones], [2]).
+
+% Prevencion
+template([prevencion, de, esclerosis, multiple], [flagPrevencionExacto, esclerosis], []).
+template([como, prevenir, esclerosis, multiple], [flagPrevencionExacto, esclerosis], []).
+template([como, prevenir, la, s(_)], [flagPrevencion], [3]).
+template([como, prevenir, s(_)], [flagPrevencion], [2]).
+template([prevencion, de, la, s(_)], [flagPrevencion], [3]).
+template([prevencion, de, s(_)], [flagPrevencion], [2]).
+
+% Busqueda por sintomas (2 sintomas y 1 sintoma)
+template([tengo, s(_), y, s(_)], [flagDosSintomas], [1, 3]).
+
+% Sintomas de dos palabras para que el usuario no tenga que usar guion bajo
+template([tengo, vision, borrosa], [flagSintomaExacto, vision_borrosa], []).
+template([tengo, vision, doble], [flagSintomaExacto, vision_doble], []).
+template([tengo, debilidad, muscular], [flagSintomaExacto, debilidad_muscular], []).
+template([tengo, dolor, al, orinar], [flagSintomaExacto, dolor_al_orinar], []).
+template([tengo, secrecion, anormal], [flagSintomaExacto, secrecion_anormal], []).
+template([tengo, dolor, pelvico], [flagSintomaExacto, dolor_pelvico], []).
+template([tengo, dolor, testicular], [flagSintomaExacto, dolor_testicular], []).
+
+% Sintoma de una sola palabra
+template([tengo, s(_)], [flagUnSintoma], [1]).
+
+
+% 2B. TEMPLATES DEL ARBOL FAMILIAR
+
+% Padres
+template([quienes, son, los, padres, de, s(_)], [flagPadres], [5]).
+template([padres, de, s(_)], [flagPadres], [2]).
+
+% Hijos
+template([quienes, son, los, hijos, de, s(_)], [flagHijos], [5]).
+template([hijos, de, s(_)], [flagHijos], [2]).
+
+% Abuelos
+template([quienes, son, los, abuelos, de, s(_)], [flagAbuelos], [5]).
+template([abuelos, de, s(_)], [flagAbuelos], [2]).
+
+% Hermanos
+template([quienes, son, los, hermanos, de, s(_)], [flagHermanos], [5]).
+template([hermanos, de, s(_)], [flagHermanos], [2]).
+
+% Tios
+template([quienes, son, los, tios, de, s(_)], [flagTios], [5]).
+template([tios, de, s(_)], [flagTios], [2]).
+
+% Primos
+template([quienes, son, los, primos, de, s(_)], [flagPrimos], [5]).
+template([primos, de, s(_)], [flagPrimos], [2]).
+
+% De quien es el arbol familiar
+template([de, quien, es, el, arbol], ['Este arbol familiar es el de Rodrigo. Puedes preguntar por sus padres, abuelos, hermanos, tios o primos.'], []).
+template([arbol, de, quien, es], ['Este arbol familiar es el de Rodrigo. Puedes preguntar por sus padres, abuelos, hermanos, tios o primos.'], []).
+
+% Resumen completo de la familia de alguien
+template([familia, de, s(_)], [flagFamilia], [2]).
+
+% Respuesta por defecto si no entiende
+template(_, ['No entendi tu consulta.', '\n', 'Escribe "ayuda" para ver los comandos disponibles.'], []).
+
+
+% 3. BASE DE CONOCIMIENTO MEDICA (HECHOS)
+
+enfermedad(esclerosis).
+enfermedad(gonorrea).
+
+% Normalizacion de nombres para aceptar varias formas de escribirlo
+normalizar_enfermedad(esclerosis, esclerosis).
+normalizar_enfermedad(esclerosis_multiple, esclerosis).
+normalizar_enfermedad(em, esclerosis).
+normalizar_enfermedad(gonorrea, gonorrea).
+normalizar_enfermedad(blenorragia, gonorrea).
+
+nombre_bonito(esclerosis, 'Esclerosis Multiple').
+nombre_bonito(gonorrea, 'Gonorrea').
+
+% --- A) SINTOMAS ---
+sintoma_de(esclerosis, fatiga).
+sintoma_de(esclerosis, hormigueo).
+sintoma_de(esclerosis, entumecimiento).
+sintoma_de(esclerosis, debilidad_muscular).
+sintoma_de(esclerosis, vision_borrosa).
+sintoma_de(esclerosis, vision_doble).
+sintoma_de(esclerosis, mareos).
+sintoma_de(esclerosis, falta_de_equilibrio).
+sintoma_de(esclerosis, espasmos).
+
+sintoma_de(gonorrea, dolor_al_orinar).
+sintoma_de(gonorrea, ardor_al_orinar).
+sintoma_de(gonorrea, secrecion_anormal).
+sintoma_de(gonorrea, dolor_pelvico).
+sintoma_de(gonorrea, dolor_testicular).
+sintoma_de(gonorrea, sangrado_intermenstrual).
+sintoma_de(gonorrea, dolor_de_garganta).
+sintoma_de(gonorrea, picazon).
+
+% --- B) MEDICAMENTOS ---
+medicamento_de(esclerosis, 'Corticosteroides como Metilprednisolona (para reducir inflamacion en brotes agudos)').
+medicamento_de(esclerosis, 'Terapias modificadoras de la enfermedad como Interferon beta o Acetato de glatiramero').
+medicamento_de(esclerosis, 'Medicamentos orales inmunomoduladores como Fingolimod o Dimetilfumarato (bajo receta)').
+medicamento_de(esclerosis, 'Relajantes musculares como Baclofeno (para controlar espasmos y rigidez)').
+
+medicamento_de(gonorrea, 'Ceftriaxona inyectable en dosis unica (antibiotico principal recomendado)').
+medicamento_de(gonorrea, 'Azitromicina o Doxiciclina (si el medico sospecha coinfeccion por clamidia)').
+medicamento_de(gonorrea, 'Nota: Nunca automedicarse; la bacteria desarrolla resistencia si se usa mal el antibiotico').
+
+% --- C) DOCTORES QUE AYUDAN EN EL PROCESO ---
+doctor_de(esclerosis, 'Neurologo (medico principal que diagnostica y controla la enfermedad)').
+doctor_de(esclerosis, 'Medico Rehabilitador o Fisiatra (ayuda a recuperar movilidad y fuerza)').
+doctor_de(esclerosis, 'Oftalmologo o Neuro-oftalmologo (trata problemas de vision borrosa o doble)').
+doctor_de(esclerosis, 'Psicologo o Psiquiatra (apoyo emocional y manejo de fatiga o estres)').
+doctor_de(esclerosis, 'Urologo (si se presentan problemas para controlar la vejiga)').
+
+doctor_de(gonorrea, 'Medico General o Familiar (primer contacto para deteccion y pruebas rapidas)').
+doctor_de(gonorrea, 'Infectologo (especialista en infecciones bacterianas y casos resistentes)').
+doctor_de(gonorrea, 'Ginecologo (atencion y seguimiento en mujeres para evitar complicaciones pelvicas)').
+doctor_de(gonorrea, 'Urologo (atencion y seguimiento en hombres ante molestias urinarias o testiculares)').
+
+% --- D) DONDE SE DA CON MAYOR FRECUENCIA ---
+frecuencia_de(esclerosis, 'Geograficamente es mas frecuente en paises alejados del ecuador (norte de Europa, Canada, norte de EE.UU. y sur de Australia)').
+frecuencia_de(esclerosis, 'Se diagnostica con mayor frecuencia en adultos jovenes entre los 20 y 40 anos').
+frecuencia_de(esclerosis, 'Afecta aproximadamente de 2 a 3 veces mas a mujeres que a hombres').
+
+frecuencia_de(gonorrea, 'Es mas frecuente en zonas urbanas densamente pobladas y regiones con acceso limitado a servicios de salud sexual').
+frecuencia_de(gonorrea, 'Se presenta principalmente en jovenes y adultos sexualmente activos de 15 a 29 anos').
+frecuencia_de(gonorrea, 'Alta incidencia en regiones de Africa Subsahariana, Pacifico Occidental, America Latina y grandes ciudades').
+
+% --- E) POSIBLES VARIACIONES POR REGION ---
+variacion_de(esclerosis, 'Gradiente de latitud: A mayor distancia del ecuador aumenta la incidencia, asociado a menor exposicion solar y niveles bajos de vitamina D').
+variacion_de(esclerosis, 'En Europa y Norteamerica predomina la forma remitente-recurrente clasica con afectacion motora y sensitiva').
+variacion_de(esclerosis, 'En Asia y algunas zonas de Latinoamerica suele haber menor prevalencia general, pero mayor proporcion de afectacion optico-espinal').
+variacion_de(esclerosis, 'El acceso a resonancia magnetica y terapias biologicas varia mucho segun el pais, cambiando el pronostico').
+
+variacion_de(gonorrea, 'Resistencia a antibioticos: En Asia-Pacifico y partes de Europa se han detectado cepas resistentes a cefalosporinas y azitromicina').
+variacion_de(gonorrea, 'En paises de altos ingresos suelen predominar infecciones asintomaticas detectadas por tamizaje rutinario').
+variacion_de(gonorrea, 'En regiones con menor acceso medico se observan mas complicaciones tardias como enfermedad inflamatoria pelvica').
+variacion_de(gonorrea, 'Las guias de dosis de Ceftriaxona cambian ligeramente entre Norteamerica, Europa y Latinoamerica segun vigilancia local').
+
+% --- F) PREVENCION ---
+prevencion_de(esclerosis, 'No existe una prevencion garantizada al ser autoinmune, pero mantener niveles adecuados de vitamina D ayuda').
+prevencion_de(esclerosis, 'Evitar el tabaquismo, ya que fumar aumenta el riesgo y acelera los brotes').
+prevencion_de(esclerosis, 'Llevar actividad fisica moderada y control del estres para reducir recaidas').
+
+prevencion_de(gonorrea, 'Usar preservativo (condon) de manera correcta en todas las relaciones sexuales').
+prevencion_de(gonorrea, 'Realizarse pruebas periodicas de infecciones de transmision sexual si se tienen varias parejas').
+prevencion_de(gonorrea, 'Avisar a las parejas sexuales recientes para que reciban tratamiento al mismo tiempo y evitar reinfeccion').
+
+
+% 3B. BASE DE CONOCIMIENTO: ARBOL FAMILIAR (HECHOS Y REGLAS)
+
+% Persona central de quien es este arbol familiar
+arbol_de(rodrigo).
+
+% Genero de cada integrante
+hombre(rodrigo).
+mujer(sofia).
+mujer(guadalupe).
+mujer(gladys).
+mujer(clara).
+mujer(maria).
+mujer(ireri).
+mujer(erandi).
+mujer(jesica).
+
+hombre(jose).
+hombre(fernando).
+hombre(carlos).
+hombre(vinicio).
+hombre(fernando_jr).
+hombre(jorge).
+hombre(alberto).
+hombre(steven).
+hombre(alejandro).
+hombre(andres).
+
+% Alias para que el usuario pueda escribir fernando o gladys con variantes
+alias_persona(gudalupe, guadalupe).
+alias_persona(guadalupe, guadalupe).
+alias_persona(glady, gladys).
+alias_persona(gladys, gladys).
+alias_persona(fernando_hijo, fernando_jr).
+alias_persona(fernando_jr, fernando_jr).
+alias_persona(X, X).
+
+% Relacion padre(Progenitor, Hijo)
+% Rama materna: Abuelos Sofia y Jose (hijos: Guadalupe, Gladys y Clara)
+padre(sofia, guadalupe).
+padre(jose, guadalupe).
+padre(sofia, gladys).
+padre(jose, gladys).
+padre(sofia, clara).
+padre(jose, clara).
+
+% Rama paterna: Abuelos Maria y Jorge (hijos: Alberto, Ireri y Erandi)
+padre(maria, alberto).
+padre(jorge, alberto).
+padre(maria, ireri).
+padre(jorge, ireri).
+padre(maria, erandi).
+padre(jorge, erandi).
+
+% Padres de Rodrigo, Jesica y Andres (Guadalupe y Alberto)
+padre(guadalupe, rodrigo).
+padre(alberto, rodrigo).
+padre(guadalupe, jesica).
+padre(alberto, jesica).
+padre(guadalupe, andres).
+padre(alberto, andres).
+
+% Primos por parte de mama (hijos de Gladys y Carlos)
+padre(gladys, vinicio).
+padre(carlos, vinicio).
+padre(gladys, fernando_jr).
+padre(carlos, fernando_jr).
+
+% Primos por parte de papa (hijos de Ireri y Erandi)
+padre(ireri, steven).
+padre(erandi, alejandro).
+
+% Matrimonios / Parejas (para reconocer tios politicos)
+casado_con(carlos, gladys).
+casado_con(gladys, carlos).
+casado_con(fernando, clara).
+casado_con(clara, fernando).
+casado_con(guadalupe, alberto).
+casado_con(alberto, guadalupe).
+
+% --- REGLAS DE PARENTESCO ---
+hijo_de(Hijo, Papa) :- padre(Papa, Hijo).
+
+abuelo_de(Abuelo, Nieto) :-
+    padre(Abuelo, Papa),
+    padre(Papa, Nieto).
+
+hermano_de(P1, P2) :-
+    padre(Papa, P1),
+    padre(Papa, P2),
+    P1 \= P2.
+
+% Tio de sangre (hermano de alguno de los padres)
+tio_de(Tio, Sobrino) :-
+    padre(Papa, Sobrino),
+    hermano_de(Tio, Papa).
+
+% Tio politico (esposo/a de un hermano/a de alguno de los padres)
+tio_de(Tio, Sobrino) :-
+    padre(Papa, Sobrino),
+    hermano_de(HermanoPapa, Papa),
+    casado_con(Tio, HermanoPapa).
+
+primo_de(P1, P2) :-
+    padre(Papa1, P1),
+    padre(Papa2, P2),
+    hermano_de(Papa1, Papa2),
+    P1 \= P2.
+
+
+% 4. REGLAS DE CONSULTA Y DIAGNOSTICO
+
+% Consultar sintomas
+consultar_sintomas(Entrada, R) :-
+    normalizar_enfermedad(Entrada, Enf),
+    nombre_bonito(Enf, Nombre),
+    findall(S, sintoma_de(Enf, S), Lista),
+    formatear_lineas(Lista, Lineas),
+    append(['Sintomas principales de', Nombre, ':'], Lineas, R), !.
+consultar_sintomas(Entrada, ['No tengo registrada esa enfermedad:', Entrada]).
+
+% Consultar medicamentos
+consultar_medicamentos(Entrada, R) :-
+    normalizar_enfermedad(Entrada, Enf),
+    nombre_bonito(Enf, Nombre),
+    findall(M, medicamento_de(Enf, M), Lista),
+    formatear_lineas(Lista, Lineas),
+    append(['Medicamentos usados para', Nombre, '(siempre bajo supervision medica):'], Lineas, R), !.
+consultar_medicamentos(Entrada, ['No tengo informacion de medicamentos para:', Entrada]).
+
+% Consultar doctores
+consultar_doctores(Entrada, R) :-
+    normalizar_enfermedad(Entrada, Enf),
+    nombre_bonito(Enf, Nombre),
+    findall(D, doctor_de(Enf, D), Lista),
+    formatear_lineas(Lista, Lineas),
+    append(['Doctores y especialistas que ayudan con', Nombre, ':'], Lineas, R), !.
+consultar_doctores(Entrada, ['No tengo informacion de doctores para:', Entrada]).
+
+% Consultar frecuencia
+consultar_frecuencia(Entrada, R) :-
+    normalizar_enfermedad(Entrada, Enf),
+    nombre_bonito(Enf, Nombre),
+    findall(F, frecuencia_de(Enf, F), Lista),
+    formatear_lineas(Lista, Lineas),
+    append(['Donde y en quienes se da con mayor frecuencia', Nombre, ':'], Lineas, R), !.
+consultar_frecuencia(Entrada, ['No tengo datos de frecuencia para:', Entrada]).
+
+% Consultar variaciones por region
+consultar_variaciones(Entrada, R) :-
+    normalizar_enfermedad(Entrada, Enf),
+    nombre_bonito(Enf, Nombre),
+    findall(V, variacion_de(Enf, V), Lista),
+    formatear_lineas(Lista, Lineas),
+    append(['Posibles variaciones por region de', Nombre, ':'], Lineas, R), !.
+consultar_variaciones(Entrada, ['No tengo datos de variaciones regionales para:', Entrada]).
+
+% Consultar prevencion
+consultar_prevencion(Entrada, R) :-
+    normalizar_enfermedad(Entrada, Enf),
+    nombre_bonito(Enf, Nombre),
+    findall(P, prevencion_de(Enf, P), Lista),
+    formatear_lineas(Lista, Lineas),
+    append(['Medidas de prevencion para', Nombre, ':'], Lineas, R), !.
+consultar_prevencion(Entrada, ['No tengo medidas de prevencion para:', Entrada]).
+
+% Busqueda inversa con 1 sintoma
+buscar_un_sintoma(Sintoma, R) :-
+    findall(Nombre, (sintoma_de(E, Sintoma), nombre_bonito(E, Nombre)), Enfs),
+    Enfs \= [],
+    formatear_lineas(Enfs, Lineas),
+    append(['El sintoma', Sintoma, 'puede relacionarse con:'], Lineas, R), !.
+buscar_un_sintoma(Sintoma, ['No encontre el sintoma', Sintoma, 'en mi base de datos.']).
+
+% Cuenta cuantos sintomas de una lista coinciden con una enfermedad
+contar_coincidencias([], _, 0).
+contar_coincidencias([S|Resto], Enf, Total) :-
+    sintoma_de(Enf, S), !,
+    contar_coincidencias(Resto, Enf, SubTotal),
+    Total is SubTotal + 1.
+contar_coincidencias([_|Resto], Enf, Total) :-
+    contar_coincidencias(Resto, Enf, Total).
+
+% Busqueda inversa con 2 sintomas
+buscar_dos_sintomas(S1, S2, R) :-
+    contar_coincidencias([S1, S2], esclerosis, PtsEsc),
+    contar_coincidencias([S1, S2], gonorrea, PtsGon),
+    ( (PtsEsc > 0 ; PtsGon > 0) ->
+        ( PtsEsc > PtsGon ->
+            R = ['Con', S1, 'y', S2, 'hay mayor coincidencia con Esclerosis Multiple (', PtsEsc, 'de 2 sintomas).']
+        ; PtsGon > PtsEsc ->
+            R = ['Con', S1, 'y', S2, 'hay mayor coincidencia con Gonorrea (', PtsGon, 'de 2 sintomas).']
+        ;   R = ['Los sintomas', S1, 'y', S2, 'coinciden en igual medida con ambas. Escribe "diagnosticar".']
+        )
+    ;   R = ['Ninguno de esos dos sintomas coincide con Esclerosis Multiple o Gonorrea.']
+    ), !.
+
+% Diagnostico interactivo general (6 preguntas si/no)
+iniciar_diagnostico(R) :-
+    nl,
+    writeln('--- INICIANDO CUESTIONARIO DE ORIENTACION ---'),
+    writeln('Responde escribiendo "si" o "no" (en minusculas y sin punto):'),
+    hacer_pregunta('1. Tienes hormigueo, entumecimiento o debilidad en brazos/piernas?', P1),
+    hacer_pregunta('2. Has tenido vision borrosa, vision doble o perdida de equilibrio?', P2),
+    hacer_pregunta('3. Sientes fatiga extrema que empeora con el calor?', P3),
+    hacer_pregunta('4. Tienes dolor o ardor al orinar?', P4),
+    hacer_pregunta('5. Notas secrecion genital anormal o dolor pelvico/testicular?', P5),
+    hacer_pregunta('6. Tuviste relaciones sexuales sin proteccion recientemente?', P6),
+    PtsEsc is P1 + P2 + P3,
+    PtsGon is P4 + P5 + P6,
+    dar_veredicto(PtsEsc, PtsGon, R).
+
+hacer_pregunta(Texto, Valor) :-
+    write(Texto), write(' '), flush_output,
+    readln(Resp),
+    ( (Resp == [si] ; Resp == [s]) -> Valor = 1 ; Valor = 0 ).
+
+dar_veredicto(PtsEsc, PtsGon, R) :-
+    PtsEsc >= 2, PtsEsc > PtsGon, !,
+    R = ['RESULTADO: Mayor coincidencia con ESCLEROSIS MULTIPLE (', PtsEsc, 'puntos vs', PtsGon, ').', '\n',
+         'Sugerencia: Consulta a un Neurologo y escribe "doctores de esclerosis multiple".'].
+
+dar_veredicto(PtsEsc, PtsGon, R) :-
+    PtsGon >= 2, PtsGon > PtsEsc, !,
+    R = ['RESULTADO: Mayor coincidencia con GONORREA (', PtsGon, 'puntos vs', PtsEsc, ').', '\n',
+         'Sugerencia: Acude a un Medico General, Urologo o Ginecologo para prueba clinica.'].
+
+dar_veredicto(PtsEsc, PtsGon, R) :-
+    PtsEsc >= 2, PtsGon >= 2, !,
+    R = ['RESULTADO: Presentas indicios mixtos (Esclerosis:', PtsEsc, 'pts, Gonorrea:', PtsGon, 'pts).', '\n',
+         'Sugerencia: Acude a valoracion medica presencial.'].
+
+dar_veredicto(PtsEsc, PtsGon, R) :-
+    R = ['RESULTADO: Pocos sintomas coincidentes (Esclerosis:', PtsEsc, 'pts, Gonorrea:', PtsGon, 'pts).', '\n',
+         'Si tus molestias continuan, consulta a un medico.'].
+
+% Diagnostico especifico para una sola enfermedad
+diagnosticar_especifico(Entrada, R) :-
+    normalizar_enfermedad(Entrada, esclerosis), !,
+    nl, writeln('--- EVALUACION ESPECIFICA: ESCLEROSIS MULTIPLE ---'),
+    hacer_pregunta('1. Tienes hormigueo o debilidad muscular?', P1),
+    hacer_pregunta('2. Has notado vision borrosa o doble?', P2),
+    hacer_pregunta('3. Tienes mareos o problemas de equilibrio?', P3),
+    Total is P1 + P2 + P3,
+    ( Total >= 2 ->
+        R = ['Coincides con', Total, 'de 3 criterios de Esclerosis Multiple. Te sugiero consultar a un Neurologo.']
+    ;   R = ['Bajo indicio de Esclerosis Multiple (', Total, 'de 3 criterios).']
+    ).
+
+diagnosticar_especifico(Entrada, R) :-
+    normalizar_enfermedad(Entrada, gonorrea), !,
+    nl, writeln('--- EVALUACION ESPECIFICA: GONORREA ---'),
+    hacer_pregunta('1. Sientes dolor o ardor al orinar?', P1),
+    hacer_pregunta('2. Tienes secrecion genital anormal?', P2),
+    hacer_pregunta('3. Hubo contacto sexual sin preservativo?', P3),
+    Total is P1 + P2 + P3,
+    ( Total >= 2 ->
+        R = ['Coincides con', Total, 'de 3 criterios de Gonorrea. Acude a un medico para confirmar con analisis.']
+    ;   R = ['Bajo indicio de Gonorrea (', Total, 'de 3 criterios).']
+    ).
+
+diagnosticar_especifico(Entrada, ['Solo puedo evaluar esclerosis multiple o gonorrea, no:', Entrada]).
+
+
+% 4B. REGLAS DE CONSULTA DEL ARBOL FAMILIAR
+
+% Elimina repetidos de una lista de forma sencilla (sin usar list_to_set)
+quitar_repetidos([], []).
+quitar_repetidos([H|T], R) :-
+    member(H, T), !,
+    quitar_repetidos(T, R).
+quitar_repetidos([H|T], [H|R]) :-
+    quitar_repetidos(T, R).
+
+consultar_padres(Entrada, R) :-
+    alias_persona(Entrada, P),
+    findall(Papa, padre(Papa, P), Lista),
+    Lista \= [],
+    quitar_repetidos(Lista, Unicos),
+    formatear_lineas(Unicos, Lineas),
+    append(['Padres de', P, ':'], Lineas, R), !.
+consultar_padres(Entrada, ['No tengo registrados los padres de:', Entrada]).
+
+consultar_hijos(Entrada, R) :-
+    alias_persona(Entrada, P),
+    findall(Hijo, padre(P, Hijo), Lista),
+    Lista \= [],
+    quitar_repetidos(Lista, Unicos),
+    formatear_lineas(Unicos, Lineas),
+    append(['Hijos de', P, ':'], Lineas, R), !.
+consultar_hijos(Entrada, ['No tengo registrados hijos de:', Entrada]).
+
+consultar_abuelos(Entrada, R) :-
+    alias_persona(Entrada, P),
+    findall(Abuelo, abuelo_de(Abuelo, P), Lista),
+    Lista \= [],
+    quitar_repetidos(Lista, Unicos),
+    formatear_lineas(Unicos, Lineas),
+    append(['Abuelos de', P, ':'], Lineas, R), !.
+consultar_abuelos(Entrada, ['No tengo registrados los abuelos de:', Entrada]).
+
+consultar_hermanos(Entrada, R) :-
+    alias_persona(Entrada, P),
+    findall(Hermano, hermano_de(Hermano, P), Lista),
+    Lista \= [],
+    quitar_repetidos(Lista, Unicos),
+    formatear_lineas(Unicos, Lineas),
+    append(['Hermanos de', P, ':'], Lineas, R), !.
+consultar_hermanos(Entrada, ['No tengo registrados hermanos de:', Entrada]).
+
+consultar_tios(Entrada, R) :-
+    alias_persona(Entrada, P),
+    findall(Tio, tio_de(Tio, P), Lista),
+    Lista \= [],
+    quitar_repetidos(Lista, Unicos),
+    formatear_lineas(Unicos, Lineas),
+    append(['Tios de', P, ':'], Lineas, R), !.
+consultar_tios(Entrada, ['No tengo registrados tios de:', Entrada]).
+
+consultar_primos(Entrada, R) :-
+    alias_persona(Entrada, P),
+    findall(Primo, primo_de(Primo, P), Lista),
+    Lista \= [],
+    quitar_repetidos(Lista, Unicos),
+    formatear_lineas(Unicos, Lineas),
+    append(['Primos de', P, ':'], Lineas, R), !.
+consultar_primos(Entrada, ['No tengo registrados primos de:', Entrada]).
+
+consultar_familia(Entrada, R) :-
+    alias_persona(Entrada, P),
+    findall(Papa, padre(Papa, P), LPadres), quitar_repetidos(LPadres, UPadres),
+    findall(Abuelo, abuelo_de(Abuelo, P), LAbuelos), quitar_repetidos(LAbuelos, UAbuelos),
+    findall(Hermano, hermano_de(Hermano, P), LHermanos), quitar_repetidos(LHermanos, UHermanos),
+    findall(Tio, tio_de(Tio, P), LTios), quitar_repetidos(LTios, UTios),
+    findall(Primo, primo_de(Primo, P), LPrimos), quitar_repetidos(LPrimos, UPrimos),
+    findall(Hijo, padre(P, Hijo), LHijos), quitar_repetidos(LHijos, UHijos),
+    ( (UPadres \= [] ; UAbuelos \= [] ; UHermanos \= [] ; UTios \= [] ; UPrimos \= [] ; UHijos \= []) ->
+        R = ['--- Resumen familiar de', P, '---', '\n',
+             'Padres:', UPadres, '\n',
+             'Abuelos:', UAbuelos, '\n',
+             'Hermanos:', UHermanos, '\n',
+             'Tios:', UTios, '\n',
+             'Primos:', UPrimos, '\n',
+             'Hijos:', UHijos]
+    ;   R = ['No encontre a esa persona en el arbol familiar:', Entrada]
+    ), !.
+
+% Formatea una lista agregando salto de linea y un guion antes de cada elemento
+formatear_lineas([], []).
+formatear_lineas([H|T], ['\n', '-', H | Resto]) :-
+    formatear_lineas(T, Resto).
+
+
+% 5. MOTOR DE ELIZA (EMPAREJAMIENTO Y REEMPLAZO DE BANDERAS)
+
+match([], []).
+match([], _) :- true.
+
+match([S|Stim], [I|Input]) :-
+    atom(S),
+    S == I,
+    match(Stim, Input), !.
+
+match([S|Stim], [_|Input]) :-
+    \+atom(S),
+    match(Stim, Input), !.
+
+% Banderas exactas (sin argumentos variables)
+replace0([], _, _, [flagDiagnostico], R) :- !, iniciar_diagnostico(R).
+replace0([], _, _, [flagDiagEspecifico, Enf], R) :- !, diagnosticar_especifico(Enf, R).
+replace0([], _, _, [flagSintomasExacto, Enf], R) :- !, consultar_sintomas(Enf, R).
+replace0([], _, _, [flagMedicamentosExacto, Enf], R) :- !, consultar_medicamentos(Enf, R).
+replace0([], _, _, [flagDoctoresExacto, Enf], R) :- !, consultar_doctores(Enf, R).
+replace0([], _, _, [flagFrecuenciaExacto, Enf], R) :- !, consultar_frecuencia(Enf, R).
+replace0([], _, _, [flagVariacionesExacto, Enf], R) :- !, consultar_variaciones(Enf, R).
+replace0([], _, _, [flagPrevencionExacto, Enf], R) :- !, consultar_prevencion(Enf, R).
+replace0([], _, _, [flagSintomaExacto, Sint], R) :- !, buscar_un_sintoma(Sint, R).
+
+% Caso base sin bandera
+replace0([], _, _, Resp, R) :- append(Resp, [], R), !.
+
+% Banderas medicas con 1 argumento extraido de la frase del usuario
+replace0([I|_], Input, _, [flagDiagEnfermedad], R) :- !, nth0(I, Input, Atom), diagnosticar_especifico(Atom, R).
+replace0([I|_], Input, _, [flagSintomas], R) :- !, nth0(I, Input, Atom), consultar_sintomas(Atom, R).
+replace0([I|_], Input, _, [flagMedicamentos], R) :- !, nth0(I, Input, Atom), consultar_medicamentos(Atom, R).
+replace0([I|_], Input, _, [flagDoctores], R) :- !, nth0(I, Input, Atom), consultar_doctores(Atom, R).
+replace0([I|_], Input, _, [flagFrecuencia], R) :- !, nth0(I, Input, Atom), consultar_frecuencia(Atom, R).
+replace0([I|_], Input, _, [flagVariaciones], R) :- !, nth0(I, Input, Atom), consultar_variaciones(Atom, R).
+replace0([I|_], Input, _, [flagPrevencion], R) :- !, nth0(I, Input, Atom), consultar_prevencion(Atom, R).
+replace0([I|_], Input, _, [flagUnSintoma], R) :- !, nth0(I, Input, Atom), buscar_un_sintoma(Atom, R).
+
+% Banderas del arbol familiar con 1 argumento
+replace0([I|_], Input, _, [flagPadres], R) :- !, nth0(I, Input, Atom), consultar_padres(Atom, R).
+replace0([I|_], Input, _, [flagHijos], R) :- !, nth0(I, Input, Atom), consultar_hijos(Atom, R).
+replace0([I|_], Input, _, [flagAbuelos], R) :- !, nth0(I, Input, Atom), consultar_abuelos(Atom, R).
+replace0([I|_], Input, _, [flagHermanos], R) :- !, nth0(I, Input, Atom), consultar_hermanos(Atom, R).
+replace0([I|_], Input, _, [flagTios], R) :- !, nth0(I, Input, Atom), consultar_tios(Atom, R).
+replace0([I|_], Input, _, [flagPrimos], R) :- !, nth0(I, Input, Atom), consultar_primos(Atom, R).
+replace0([I|_], Input, _, [flagFamilia], R) :- !, nth0(I, Input, Atom), consultar_familia(Atom, R).
+
+% Bandera con 2 sintomas
+replace0([I1, I2|_], Input, _, [flagDosSintomas], R) :- !,
+    nth0(I1, Input, S1),
+    nth0(I2, Input, S2),
+    buscar_dos_sintomas(S1, S2, R).
+
+% Reemplazo de palabras sueltas (como el nombre en "hola mi nombre es X")
+replace0([I|Index], Input, N, Resp, R) :-
+    length(Index, M), M =:= 0,
+    nth0(I, Input, Atom),
+    select(N, Resp, Atom, R1), append(R1, [], R), !.
+
+replace0([I|Index], Input, N, Resp, R) :-
+    nth0(I, Input, Atom),
+    length(Index, M), M > 0,
+    select(N, Resp, Atom, R1),
+    N1 is N + 1,
+    replace0(Index, Input, N1, R1, R), !.
